@@ -9,10 +9,10 @@ import meteordevelopment.meteorclient.utils.player.InvUtils;
 import meteordevelopment.meteorclient.utils.player.Rotations;
 import meteordevelopment.meteorclient.utils.world.BlockUtils;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.BlockItem;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -98,11 +98,11 @@ public class AutoBuilderModule extends Module {
 
     @Override
     public void onActivate() {
-        if (mc.player == null || mc.world == null) {
+        if (mc.player == null || mc.level == null) {
             toggle();
             return;
         }
-        origin = mc.player.getBlockPos().add(2, 0, 2);
+        origin = mc.player.blockPosition().offset(2, 0, 2);
         rebuildQueue();
         timer = 0;
     }
@@ -121,7 +121,7 @@ public class AutoBuilderModule extends Module {
                         boolean isBorder = (x == 0 || x == w - 1 || z == 0 || z == l - 1);
                         if (!isBorder) continue;
                     }
-                    queue.add(origin.add(x, y, z));
+                    queue.add(origin.offset(x, y, z));
                 }
             }
         }
@@ -129,7 +129,7 @@ public class AutoBuilderModule extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Pre event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         if (timer > 0) {
             timer--;
@@ -154,7 +154,7 @@ public class AutoBuilderModule extends Module {
         while (!queue.isEmpty() && placedThisTick < blocksPerTick.get()) {
             BlockPos pos = queue.get(0);
 
-            if (!mc.world.getBlockState(pos).isReplaceable()) {
+            if (!mc.level.getBlockState(pos).canBeReplaced()) {
                 queue.remove(0);
                 continue;
             }
@@ -164,7 +164,7 @@ public class AutoBuilderModule extends Module {
             if (!item.found() && autoSupplySetting.get()) {
                 FindItemResult invItem = InvUtils.find(stack -> stack.getItem() instanceof BlockItem && ((BlockItem) stack.getItem()).getBlock() == targetBlock);
                 if (invItem.found()) {
-                    InvUtils.move().from(invItem.slot()).toHotbar(mc.player.getInventory().selectedSlot);
+                    InvUtils.move().from(invItem.slot()).toHotbar(mc.player.getInventory().selected);
                     item = InvUtils.findInHotbar(stack -> stack.getItem() instanceof BlockItem && ((BlockItem) stack.getItem()).getBlock() == targetBlock);
                 }
             }
@@ -192,3 +192,4 @@ public class AutoBuilderModule extends Module {
         timer = delayTicks.get();
     }
 }
+ 
